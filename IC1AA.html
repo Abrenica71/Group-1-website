@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group 1 | Educational Portal</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f1f5f9;
+            --sidebar: #1e293b;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- NOTIFICATION SYSTEM --- */
+        #blur-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(0px);
+            z-index: 2000; visibility: hidden; transition: var(--transition);
+        }
+        #blur-overlay.active { visibility: visible; backdrop-filter: blur(12px); }
+
+        #notif-box {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -40%);
+            background: white; padding: 40px; border-radius: 24px;
+            width: 90%; max-width: 550px; z-index: 2001;
+            opacity: 0; visibility: hidden; transition: var(--transition);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        #notif-box.active { opacity: 1; visibility: visible; transform: translate(-50%, -50%); }
+        #notif-box h3 { color: var(--primary); font-size: 2rem; margin-bottom: 15px; }
+        #notif-box p { color: var(--text-muted); margin-bottom: 25px; line-height: 1.6; font-size: 1.1rem; }
+        #notif-box button {
+            background: var(--primary); color: white; border: none;
+            padding: 14px 40px; border-radius: 12px; font-weight: bold;
+            cursor: pointer; font-size: 1rem;
+        }
+
+        /* --- SIDEBAR NAV --- */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 40px 20px;
+            gap: 40px;
+            flex-shrink: 0;
+        }
+
+        .brand { font-size: 1.8rem; font-weight: 800; letter-spacing: 1px; text-align: center; }
+        .brand span { color: var(--primary); }
+
+        .nav-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .nav-item {
+            padding: 18px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: 0.3s;
+            font-size: 1.1rem;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .nav-item.active { border-left: 5px solid var(--primary); background: rgba(37, 99, 235, 0.1); }
+
+        /* --- MAIN CONTENT AREA --- */
+        .main-wrapper {
+            flex-grow: 1;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            width: calc(100% - 280px);
+        }
+
+        .content-container {
+            background: var(--card);
+            height: 100%;
+            border-radius: 30px;
+            padding: 60px;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .view { display: none; animation: fadeIn 0.5s ease-out; }
+        .view.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } }
+
+        .page-title { font-size: 3rem; margin-bottom: 40px; color: #0f172a; font-weight: 800; line-height: 1.1; }
+        h2 { font-size: 1.8rem; margin-bottom: 25px; color: #1e293b; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+
+        /* --- INFO GRID (Bigger Text) --- */
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; }
+        .info-card {
+            padding: 35px; border-radius: 24px; background: #f8fafc;
+            border: 1px solid #e2e8f0; transition: 0.3s;
+        }
+        .info-card h4 { color: var(--primary); margin-bottom: 15px; font-size: 1.4rem; font-weight: 700; }
+        .info-card p { color: var(--text-main); line-height: 1.7; font-size: 1.15rem; }
+
+        /* --- SCROLLABLE GALLERY (Bigger Images) --- */
+        .gallery-scroll-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 25px;
+            padding: 20px 0 40px 0;
+            scrollbar-width: thick;
+            scrollbar-color: var(--primary) transparent;
+        }
+
+        .gallery-scroll-container::-webkit-scrollbar { height: 10px; }
+        .gallery-scroll-container::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        .gallery-item {
+            flex: 0 0 400px; /* Big Image Width */
+            cursor: pointer; border-radius: 20px; overflow: hidden;
+            border: 1px solid #e2e8f0; background: white; transition: 0.3s;
+        }
+        .gallery-item:hover { transform: translateY(-10px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .gallery-item img { width: 100%; height: 280px; object-fit: cover; }
+        .gallery-item p { padding: 20px; text-align: center; font-weight: 800; color: #1e293b; font-size: 1.1rem; }
+
+        /* --- RECOMMENDATIONS (Bigger Text) --- */
+        .rec-card {
+            display: flex; gap: 25px; align-items: center; padding: 35px;
+            background: #f1f5f9; border-radius: 24px; margin-bottom: 20px;
+            border-left: 8px solid var(--primary);
+        }
+        .rec-icon { width: 50px; height: 50px; background: var(--primary); color: white; 
+                    display: flex; align-items: center; justify-content: center; border-radius: 15px; 
+                    font-weight: 900; font-size: 1.3rem; flex-shrink: 0; }
+        .rec-card p { font-size: 1.25rem; font-weight: 500; color: #1e293b; line-height: 1.5; }
+
+        /* Custom Scrollbar */
+        .content-container::-webkit-scrollbar { width: 10px; }
+        .content-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        @media (max-width: 1024px) {
+            .sidebar { width: 80px; padding: 20px 10px; }
+            .brand, .nav-item span { display: none; }
+            .page-title { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="blur-overlay" onclick="closeNotif()"></div>
+    <div id="notif-box">
+        <h3 id="nt-title">Title</h3>
+        <p id="nt-desc">Description</p>
+        <button onclick="closeNotif()">Close Details</button>
+    </div>
+
+    <aside class="sidebar">
+        <div class="brand">GROUP <span>1</span></div>
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="switchTab('home', this)">Home</li>
+            <li class="nav-item" onclick="switchTab('gallery', this)">Visual Gallery</li>
+            <li class="nav-item" onclick="switchTab('recs', this)">Recommendations</li>
+        </ul>
+        <div style="margin-top: auto; text-align: center; font-size: 0.9rem; color: #64748b;">
+            2026 Presentation
+        </div>
+    </aside>
+
+    <main class="main-wrapper">
+        <div class="content-container">
+
+            <section id="home" class="view active">
+                <h1 class="page-title">Benefits of Mobile Gadgets in Student Classroom Engagement</h1>
+                
+                <h2>I. Informational Analysis</h2>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h4>Quick Access to Information</h4>
+                        <p>Mobile gadgets allow students to search for information instantly during lessons. This helps them understand topics faster and explore additional learning materials online.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>Interactive Learning</h4>
+                        <p>Educational apps, quizzes, and videos make lessons more engaging and easier to understand compared to traditional lectures.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>Improved Communication</h4>
+                        <p>Students can communicate with teachers and classmates through messaging apps, learning platforms, or group chats for collaboration and discussions.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>Better Organization</h4>
+                        <p>Mobile gadgets help students manage assignments, schedules, and notes using productivity apps such as digital calendars and note-taking tools.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>Adaptive Learning Styles</h4>
+                        <p>Supports different styles including video, audio, and visual presentations to help students absorb lessons in the way they understand best.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gallery" class="view">
+                <h1 class="page-title">II. Visual Evidence Gallery</h1>
+                <p style="margin-bottom: 20px; font-size: 1.2rem; color: var(--text-muted);">Scroll horizontally to explore our gallery. Click an image for a detailed report.</p>
+                
+                <div class="gallery-scroll-container">
+                    <div class="gallery-item" onclick="openNotif('Online Research', 'Digital connectivity allows for real-time verification of facts and access to global databases.')">
+                        <img src="1.jpg" alt="Research">
+                        <p>Online Research</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('Educational Apps', 'Specialized software provides gamified learning paths that increase student retention.')">
+                        <img src="2.jpg" alt="Apps">
+                        <p>Educational Apps</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('Digital Note-Taking', 'Reducing paper waste while keeping notes searchable, organized, and synced.')">
+                        <img src="3.jpg" alt="Notes">
+                        <p>Digital Note-Taking</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('Class Collaboration', 'Real-time document sharing and group brainstorming sessions via mobile devices.')">
+                        <img src="4.jpg" alt="Collab">
+                        <p>Class Collaboration</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('Learning Videos', 'Complex scientific processes become clear through high-definition visual explanations.')">
+                        <img src="5.jpg" alt="Videos">
+                        <p>Online Learning Videos</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('Interactive Activities', 'Utilizing gadgets for live polling, interactive quizzes, and competitive learning.')">
+                        <img src="6.jpg" alt="Interactive">
+                        <p>Interactive Activities</p>
+                    </div>
+                    <div class="gallery-item" onclick="openNotif('E-Books & Libraries', 'Instant access to thousands of textbooks and resources without the physical weight.')">
+                        <img src="7.jpg" alt="Library">
+                        <p>Digital Libraries</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="recs" class="view">
+                <h1 class="page-title">III. Strategic Recommendations</h1>
+                
+                <div class="rec-list">
+                    <div class="rec-card">
+                        <div class="rec-icon">01</div>
+                        <p>Students should use mobile gadgets mainly for studying, such as searching information or reading lessons.</p>
+                    </div>
+                    <div class="rec-card">
+                        <div class="rec-icon">02</div>
+                        <p>Encourage searching for supplementary info about the lesson to clarify and deepen understanding.</p>
+                    </div>
+                    <div class="rec-card">
+                        <div class="rec-icon">03</div>
+                        <p>Students should strictly avoid using their gadgets for games or social media during class hours.</p>
+                    </div>
+                    <div class="rec-card">
+                        <div class="rec-icon">04</div>
+                        <p>Utilize gadgets to take digital notes and save files for more effective study review later.</p>
+                    </div>
+                    <div class="rec-card">
+                        <div class="rec-icon">05</div>
+                        <p>Proper and responsible use creates a better learning environment for both students and teachers.</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        function switchTab(viewId, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            el.classList.add('active');
+        }
+
+        function openNotif(title, desc) {
+            document.getElementById('nt-title').innerText = title;
+            document.getElementById('nt-desc').innerText = desc;
+            document.getElementById('blur-overlay').classList.add('active');
+            document.getElementById('notif-box').classList.add('active');
+        }
+
+        function closeNotif() {
+            document.getElementById('blur-overlay').classList.remove('active');
+            document.getElementById('notif-box').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
